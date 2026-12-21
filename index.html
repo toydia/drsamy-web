@@ -2561,6 +2561,28 @@
     </div>
 
     <script>
+// Desbloqueo de audio para iOS/Safari (agregado 2026-12-21, solo version web):
+// Safari deja el AudioContext suspendido hasta que un toque lo reanuda;
+// el juego nunca llama resume(), por eso en iPhone jugaba sin sonido.
+(function () {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  var ctxs = [];
+  function Envuelto() { var c = new AC(); ctxs.push(c); return c; }
+  Envuelto.prototype = AC.prototype;
+  window.AudioContext = Envuelto;
+  window.webkitAudioContext = Envuelto;
+  function despertar() {
+    for (var i = 0; i < ctxs.length; i++) {
+      if (ctxs[i].state === 'suspended') ctxs[i].resume();
+    }
+  }
+  ['pointerdown', 'touchstart', 'click'].forEach(function (ev) {
+    document.addEventListener(ev, despertar, true);
+  });
+})();
+</script>
+<script>
       "use strict";
       /* ============================================================
          EL DOCTOR SENIL — juego 2D en canvas
